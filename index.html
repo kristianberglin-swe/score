@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111419">
+<title>Score</title>
+<style>
+:root { color-scheme: dark; font-family: system-ui, sans-serif; background: #22252a; color: #f5f7fa; }
+* { box-sizing: border-box; }
+body { margin: 0; background: radial-gradient(ellipse at 30% 0%, #555b64, #22252a 54%) fixed; }
+main { width: min(100% - 24px, 660px); margin: 0 auto; padding: clamp(24px, 7vw, 58px) 0 32px; }
+h1 { margin: 0 0 14px; font-size: clamp(2rem, 7vw, 3.25rem); font-weight: 900; letter-spacing: -.06em; line-height: 1; text-shadow: 0 3px 4px #0009; }
+.board, .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.board { gap: 0; position: relative; border: 2px solid #eef0f2; outline: 5px solid #111215; border-radius: 12px; overflow: hidden; background: #101113; box-shadow: 5px 8px 0 4px #0a0a0b, 16px 21px 30px #0009, inset 0 2px 6px #000; }
+.team { display: contents; }
+.team > * { grid-column: 1; }
+.team + .team > * { grid-column: 2; }
+input, button { font: inherit; }
+input { width: 100%; color: inherit; background: #15171a; border: 1px solid #60636a; border-radius: 8px; padding: 8px 4px; min-height: 44px; text-align: center; }
+.team input { grid-row: 1; border: 0; border-bottom: 2px solid #eef0f2; border-radius: 0; background: linear-gradient(#34363b,#1a1b1e); font-weight: 850; text-transform: uppercase; text-shadow: 0 2px #070708; }
+.team + .team input { border-left: 2px solid #eef0f2; }
+.team input:focus-visible { outline-offset: -5px; }
+output { grid-row: 2; display: flex; justify-content: center; align-items: center; gap: clamp(4px, 1.3vw, 10px); min-width: 0; padding: clamp(12px, 3vw, 24px) 7%; border-bottom: 2px solid #eef0f2; background: #0c0c0e; }
+.separator { grid-area: 2 / 1 / 3 / 3; place-self: center; z-index: 1; display: grid; place-content: center; gap: 7px; pointer-events: none; }
+.separator::before, .separator::after { content: ''; width: clamp(5px, 1vw, 8px); aspect-ratio: 1; background: #eef0f2; border-radius: 1px; box-shadow: 0 1px 3px #000; }
+.digit { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(7, minmax(0, 1fr)); flex: 0 1 6rem; min-width: 0; aspect-ratio: 5 / 7; gap: 2% 4%; }
+.digit.minus { flex-basis: 2rem; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: 1fr; aspect-ratio: 2 / 1; }
+.digit span { min-width: 0; aspect-ratio: 1; align-self: center; border-radius: 50%; background: #211719; }
+.digit .lit { background: radial-gradient(circle at 36% 30%, #fff0d4 0%, #ff9a76 22%, #ff573e 52%, #e53324 77%); box-shadow: 0 0 3px #ff493980; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.cards { grid-row: 3; display: flex; justify-content: center; align-items: center; gap: 7px; min-width: 0; padding: 7px 4px; color: #ffe486; background: linear-gradient(#252526,#191919); font-weight: 750; font-size: .875rem; }
+.cards i { width: 12px; height: 17px; border-radius: 2px; background: linear-gradient(140deg,#fff1a1,#efad12); box-shadow: 1px 2px 0 #805500; }
+.points { grid-row: 4; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px 4px; min-width: 0; padding: 8px 6px 6px; background: #24262b; }
+.team + .team .points, .team + .team .card-action { border-left: 1px solid #55575e; }
+button { min-height: 46px; border: 1px solid #747982; border-radius: 8px; padding: 8px 3px; font-weight: 750; cursor: pointer; touch-action: manipulation; color: #fff; background: linear-gradient(#515761, #353943 48%, #242730 49%, #282b32); box-shadow: inset 0 1px #ffffff57, 0 3px 0 #0c0d10, 0 5px 6px #0006; }
+button:focus-visible, input:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+button:active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 1px 4px #0009; }
+.points button[data-points^="-"] { background: linear-gradient(#363941, #24262c 49%, #17191e 50%, #22252b); border-color: #555860; color: #ffe2de; }
+.card-action { grid-row: 5; padding: 3px 6px 12px; background: #24262b; }
+.card-action button { width: 100%; color: #231800; background: linear-gradient(#fff4ab, #ffdb57 48%, #e9ae22 49%, #f6cc41); border-color: #ffdd65; }
+.actions { margin-top: 21px; }
+button:disabled { opacity: .48; cursor: default; }
+#save { width: 100%; margin-top: 10px; background: linear-gradient(#fff, #dce1e8 48%, #bac2ce 49%, #d7dce3); color: #151a20; }
+#status { min-height: 1.5em; margin: 8px 0 18px; color: #d3dae2; }
+.history { border-top: 1px solid #383f48; padding-top: 16px; }
+h2 { margin: 0 0 8px; font-size: 1.15rem; }
+#empty { color: #c3ccd5; margin: 0; }
+ol { list-style: none; margin: 0; padding: 0; }
+li { padding: 10px 0; border-bottom: 1px solid #383f48; overflow-wrap: anywhere; }
+li button { margin-top: 6px; padding-inline: 12px; }
+#editor { background: #1c2229; border-radius: 12px; margin-block: 12px; padding: 12px; }
+#editor label { display: block; margin-top: 8px; }
+#editor label input { display: block; margin-top: 4px; }
+.editor-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+#edit-error { margin-bottom: 0; }
+time { display: block; margin-top: 3px; color: #c3ccd5; font-size: .85rem; }
+</style>
+</head>
+<body>
+<main>
+<h1>Score</h1>
+<section class="board" aria-label="Poängtavla">
+  <div class="team">
+    <input id="team1" aria-label="Namn på lag 1" value="Lag 1" maxlength="40">
+    <output id="score1" aria-label="Poäng för lag 1">00</output>
+    <div class="cards"><i aria-hidden="true"></i><span id="cards1" role="status">0 gula kort</span></div>
+    <div class="points" id="points1" role="group" aria-label="Ändra poäng för lag 1">
+      <button type="button" data-points="1">+1</button>
+      <button type="button" data-points="2">+2</button>
+      <button type="button" data-points="3">+3</button>
+      <button type="button" data-points="-1">−1</button>
+      <button type="button" data-points="-2">−2</button>
+      <button type="button" data-points="-3">−3</button>
+    </div>
+    <div class="card-action"><button type="button" id="cardButton1">+ Gult kort</button></div>
+  </div>
+  <div class="team">
+    <input id="team2" aria-label="Namn på lag 2" value="Lag 2" maxlength="40">
+    <output id="score2" aria-label="Poäng för lag 2">00</output>
+    <div class="cards"><i aria-hidden="true"></i><span id="cards2" role="status">0 gula kort</span></div>
+    <div class="points" id="points2" role="group" aria-label="Ändra poäng för lag 2">
+      <button type="button" data-points="1">+1</button>
+      <button type="button" data-points="2">+2</button>
+      <button type="button" data-points="3">+3</button>
+      <button type="button" data-points="-1">−1</button>
+      <button type="button" data-points="-2">−2</button>
+      <button type="button" data-points="-3">−3</button>
+    </div>
+    <div class="card-action"><button type="button" id="cardButton2">+ Gult kort</button></div>
+  </div>
+  <span class="separator" aria-hidden="true"></span>
+</section>
+<div class="actions">
+  <button type="button" id="undo" disabled>Ångra senaste</button>
+  <button type="button" id="reset">Ny match</button>
+</div>
+<button type="button" id="save">Spara resultat</button>
+<p id="status" role="status"></p>
+<section class="history" aria-labelledby="history">
+  <h2 id="history">Sparade resultat</h2>
+  <p id="empty">Inga sparade resultat ännu.</p>
+  <form id="editor" hidden>
+    <h2>Redigera resultat</h2>
+    <div class="editor-fields">
+      <div>
+        <label>Lag 1 <input name="name1" maxlength="40" required></label>
+        <label>Poäng för lag 1 <input name="score1" type="number" step="1" required></label>
+        <label>Gula kort för lag 1 <input name="cards1" type="number" min="0" step="1" required></label>
+      </div>
+      <div>
+        <label>Lag 2 <input name="name2" maxlength="40" required></label>
+        <label>Poäng för lag 2 <input name="score2" type="number" step="1" required></label>
+        <label>Gula kort för lag 2 <input name="cards2" type="number" min="0" step="1" required></label>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="submit">Spara ändringar</button>
+      <button type="button" id="cancel-edit">Avbryt</button>
+    </div>
+    <p id="edit-error" role="status" hidden></p>
+  </form>
+  <ol id="results"></ol>
+</section>
+</main>
+<script>
+const storageKey = 'score.results.v1';
+const names = [document.querySelector('#team1'), document.querySelector('#team2')];
+const outputs = [document.querySelector('#score1'), document.querySelector('#score2')];
+const undo = document.querySelector('#undo');
+const save = document.querySelector('#save');
+const status = document.querySelector('#status');
+const list = document.querySelector('#results');
+const empty = document.querySelector('#empty');
+const dateFormat = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'medium', timeStyle: 'short' });
+const scores = [0, 0];
+const cards = [0, 0];
+const cardLabels = [document.querySelector('#cards1'), document.querySelector('#cards2')];
+const cardButtons = [document.querySelector('#cardButton1'), document.querySelector('#cardButton2')];
+const changes = [];
+const digits = {
+  '0': ['01110','10001','10001','10001','10001','10001','01110'],
+  '1': ['00100','01100','00100','00100','00100','00100','01110'],
+  '2': ['01110','10001','00001','00110','01000','10000','11111'],
+  '3': ['11110','00001','00001','01110','00001','00001','11110'],
+  '4': ['10001','10001','10001','11111','00001','00001','00001'],
+  '5': ['11111','10000','10000','11110','00001','00001','11110'],
+  '6': ['01110','10000','10000','11110','10001','10001','01110'],
+  '7': ['11111','00001','00010','00100','00100','01000','01000'],
+  '8': ['01110','10001','10001','01110','10001','10001','01110'],
+  '9': ['01110','10001','10001','01111','00001','00001','01110'],
+  '−': ['11'],
+};
+let lastSaved = null;
+let results = [];
+let editing = null;
+const editor = document.querySelector('#editor');
+const editError = document.querySelector('#edit-error');
+
+function readResults() {
+  return JSON.parse(localStorage.getItem(storageKey) ?? '[]');
+}
+
+function teamName(index) {
+  return names[index].value.trim() || 'Lag ' + (index + 1);
+}
+
+function cardText(count) {
+  return count + (count === 1 ? ' gult kort' : ' gula kort');
+}
+
+function currentMatch() {
+  return { names: names.map((_, team) => teamName(team)), scores: [...scores], cards: [...cards] };
+}
+
+function renderScore() {
+  outputs.forEach((output, index) => {
+    const score = scores[index];
+    if (output.dataset.score !== String(score)) {
+      output.dataset.score = score;
+      const reading = document.createElement('span');
+      reading.className = 'sr';
+      reading.textContent = score;
+      output.replaceChildren(reading);
+      const display = (score < 0 ? '−' : '') + String(Math.abs(score)).padStart(2, '0');
+      for (const character of display) {
+        const digit = document.createElement('span');
+        digit.className = character === '−' ? 'digit minus' : 'digit';
+        digit.setAttribute('aria-hidden', 'true');
+        for (const bit of digits[character].join('')) {
+          const dot = document.createElement('span');
+          if (bit === '1') dot.className = 'lit';
+          digit.append(dot);
+        }
+        output.append(digit);
+      }
+    }
+    const label = cardText(cards[index]);
+    if (cardLabels[index].textContent !== label) cardLabels[index].textContent = label;
+    cardButtons[index].setAttribute('aria-label', 'Ge gult kort till ' + teamName(index));
+    output.setAttribute('aria-label', 'Poäng för ' + teamName(index));
+  });
+  undo.disabled = changes.length === 0;
+}
+
+function renderResults() {
+  list.replaceChildren();
+  empty.hidden = results.length > 0;
+  for (const result of results) {
+    const row = document.createElement('li');
+    const time = document.createElement('time');
+    row.textContent = result.names[0] + ' ' + result.scores.join('–') + ' ' + result.names[1];
+    time.dateTime = result.date;
+    time.textContent = dateFormat.format(new Date(result.date));
+    const edit = document.createElement('button');
+    edit.type = 'button';
+    edit.textContent = 'Redigera';
+    edit.setAttribute('aria-label', 'Redigera resultatet för ' + result.names.join(' och '));
+    edit.addEventListener('click', () => {
+      editing = { result, button: edit };
+      editor.elements.name1.value = result.names[0];
+      editor.elements.name2.value = result.names[1];
+      editor.elements.score1.value = result.scores[0];
+      editor.elements.score2.value = result.scores[1];
+      editor.elements.cards1.value = result.cards?.[0] ?? 0;
+      editor.elements.cards2.value = result.cards?.[1] ?? 0;
+      editError.hidden = true;
+      editor.hidden = false;
+      editor.elements.name1.focus();
+    });
+    const cardSummary = document.createElement('div');
+    const warnings = result.cards ?? [0, 0];
+    cardSummary.textContent = result.names[0] + ' · ' + cardText(warnings[0]) + ' / ' +
+      result.names[1] + ' · ' + cardText(warnings[1]);
+    if (warnings.some(Boolean)) row.append(cardSummary);
+    row.append(time, edit);
+    list.append(row);
+  }
+}
+
+function closeEditor() {
+  editor.hidden = true;
+  editing = null;
+}
+
+function showEditError(message) {
+  editError.textContent = message;
+  editError.hidden = false;
+}
+
+document.querySelector('#cancel-edit').addEventListener('click', () => {
+  const button = editing.button;
+  closeEditor();
+  (button.isConnected ? button : list.querySelector('button'))?.focus();
+});
+
+editor.addEventListener('submit', event => {
+  event.preventDefault();
+  const fields = editor.elements;
+  const editedNames = [fields.name1.value.trim(), fields.name2.value.trim()];
+  const editedScores = [fields.score1.valueAsNumber, fields.score2.valueAsNumber];
+  if (editedNames.some(name => !name) || !editedScores.every(Number.isSafeInteger)) {
+    showEditError('Fyll i båda lagnamnen och ange poängen som heltal.');
+    return;
+  }
+  const editedCards = [fields.cards1.valueAsNumber, fields.cards2.valueAsNumber];
+  if (!editedCards.every(count => Number.isSafeInteger(count) && count >= 0)) {
+    showEditError('Ange antalet gula kort som noll eller ett positivt heltal.');
+    return;
+  }
+  try {
+    const updated = readResults();
+    const original = JSON.stringify(editing.result);
+    const index = updated.findIndex(result => JSON.stringify(result) === original);
+    if (index === -1) {
+      showEditError('Resultatet har ändrats. Stäng redigeringen och ladda om sidan.');
+      return;
+    }
+    updated[index] = { ...updated[index], names: editedNames, scores: editedScores, cards: editedCards };
+    localStorage.setItem(storageKey, JSON.stringify(updated));
+    results = updated;
+    closeEditor();
+    renderResults();
+    list.children[index].querySelector('button').focus();
+    status.textContent = 'Det sparade resultatet har uppdaterats.';
+  } catch {
+    showEditError('Ändringarna kunde inte sparas i den här webbläsaren.');
+  }
+});
+
+function updateMatch() {
+  status.textContent = '';
+  save.disabled = false;
+  renderScore();
+}
+
+renderScore();
+
+try {
+  results = readResults();
+  renderResults();
+} catch {
+  status.textContent = 'Sparade resultat kunde inte läsas i den här webbläsaren.';
+}
+
+names.forEach((name, team) => {
+  cardButtons[team].addEventListener('click', () => {
+    cards[team] += 1;
+    changes.push({ team, values: cards, amount: 1 });
+    updateMatch();
+  });
+  name.addEventListener('input', updateMatch);
+  document.querySelector('#points' + (team + 1)).addEventListener('click', event => {
+    const button = event.target.closest('button[data-points]');
+    if (!button) return;
+    const points = Number(button.dataset.points);
+    scores[team] += points;
+    changes.push({ team, values: scores, amount: points });
+    updateMatch();
+  });
+});
+
+undo.addEventListener('click', () => {
+  const { team, values, amount } = changes.pop();
+  values[team] -= amount;
+  updateMatch();
+});
+
+document.querySelector('#reset').addEventListener('click', () => {
+  const current = JSON.stringify(currentMatch());
+  if ((scores.some(Boolean) || cards.some(Boolean)) && current !== lastSaved &&
+      !window.confirm('Börja en ny match utan att spara det aktuella resultatet?')) return;
+  scores.fill(0);
+  cards.fill(0);
+  changes.length = 0;
+  lastSaved = null;
+  updateMatch();
+});
+
+save.addEventListener('click', () => {
+  const match = currentMatch();
+  const snapshot = JSON.stringify(match);
+  if (snapshot === lastSaved) {
+    status.textContent = 'Resultatet är redan sparat.';
+    return;
+  }
+  try {
+    const updated = [{ ...match, date: new Date().toISOString() }, ...readResults()];
+    localStorage.setItem(storageKey, JSON.stringify(updated));
+    results = updated;
+    lastSaved = snapshot;
+    save.disabled = true;
+    renderResults();
+    status.textContent = 'Resultatet sparades på den här enheten.';
+  } catch {
+    status.textContent = 'Det gick inte att spara. Kontrollera att webbläsaren tillåter lokal lagring.';
+  }
+});
+</script>
+</body>
+</html>
