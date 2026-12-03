@@ -69,6 +69,13 @@ ol { list-style: none; margin: 0; padding: 0; }
 .result-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 7px 4px; color: #ffe486; text-align: center; font-size: .875rem; }
 .result-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
 .result-footer button { padding-inline: 12px; }
+.result-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.result-delete { color: #ffd3cd; border-color: #9c5e59; }
+#delete-dialog { width: min(440px, calc(100% - 32px)); padding: 18px; border: 1px solid #747982; border-radius: 12px; background: #24262b; color: #f5f7fa; }
+#delete-dialog::backdrop { background: #000a; }
+#delete-match { overflow-wrap: anywhere; }
+#delete-error { color: #ffd3cd; }
+#delete-error:empty { display: none; }
 #editor { background: #1c2229; border-radius: 12px; margin-block: 12px; padding: 12px; }
 #editor label { display: block; margin-top: 8px; }
 #editor label input { display: block; margin-top: 4px; }
@@ -137,7 +144,7 @@ time { display: block; margin-top: 3px; color: #c3ccd5; font-size: .85rem; }
 <button type="button" id="save">Spara resultat</button>
 <p id="status" role="status"></p>
 <section class="history" aria-labelledby="history">
-  <h2 id="history">Sparade resultat</h2>
+  <h2 id="history" tabindex="-1">Sparade resultat</h2>
   <p id="empty">Inga sparade resultat ännu.</p>
   <form id="editor" hidden>
     <h2>Redigera resultat</h2>
@@ -161,6 +168,15 @@ time { display: block; margin-top: 3px; color: #c3ccd5; font-size: .85rem; }
   </form>
   <ol id="results"></ol>
 </section>
+<dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-match">
+  <h2 id="delete-title">Är du säker att du vill radera?</h2>
+  <p id="delete-match"></p>
+  <p id="delete-error" role="status"></p>
+  <form method="dialog" class="actions">
+    <button type="submit" autofocus>Avbryt</button>
+    <button type="button" class="result-delete" id="confirm-delete">Radera</button>
+  </form>
+</dialog>
 </main>
 <script>
 const storageKey = 'score.results.v1';
@@ -195,6 +211,10 @@ let results = [];
 let editing = null;
 const editor = document.querySelector('#editor');
 const editError = document.querySelector('#edit-error');
+const deleteDialog = document.querySelector('#delete-dialog');
+const deleteMatch = document.querySelector('#delete-match');
+const deleteError = document.querySelector('#delete-error');
+let pendingDeletion;
 
 function readResults() {
   return JSON.parse(localStorage.getItem(storageKey) ?? '[]');
@@ -293,11 +313,53 @@ function renderResults() {
     }
     const footer = document.createElement('div');
     footer.className = 'result-footer';
-    footer.append(time, edit);
+    const actions = document.createElement('div');
+    actions.className = 'result-actions';
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'result-delete';
+    remove.textContent = 'Radera';
+    remove.setAttribute('aria-label', 'Radera resultatet för ' + result.names.join(' och '));
+    remove.addEventListener('click', () => {
+      pendingDeletion = result;
+      deleteMatch.textContent = result.names[0] + ' ' + points.textContent + ' ' + result.names[1];
+      deleteError.textContent = '';
+      deleteDialog.showModal();
+    });
+    actions.append(edit, remove);
+    footer.append(time, actions);
     row.append(footer);
     list.append(row);
   }
 }
+
+document.querySelector('#confirm-delete').addEventListener('click', () => {
+  const result = pendingDeletion;
+  if (!deleteDialog.open || !result) return;
+  let updated;
+  let index;
+  try {
+    updated = readResults();
+    const original = JSON.stringify(result);
+    index = updated.findIndex(saved => JSON.stringify(saved) === original);
+    if (index === -1) {
+      deleteError.textContent = 'Resultatet har ändrats. Ladda om sidan och försök igen.';
+      return;
+    }
+    updated.splice(index, 1);
+    localStorage.setItem(storageKey, JSON.stringify(updated));
+  } catch {
+    deleteError.textContent = 'Resultatet kunde inte raderas.';
+    return;
+  }
+  deleteDialog.close();
+  if (editing && JSON.stringify(editing.result) === JSON.stringify(result)) closeEditor();
+  results = updated;
+  renderResults();
+  status.textContent = 'Resultatet har raderats.';
+  const nextRow = list.children[Math.min(index, results.length - 1)];
+  (nextRow?.querySelector('.result-delete') ?? document.querySelector('#history')).focus();
+});
 
 function closeEditor() {
   editor.hidden = true;
