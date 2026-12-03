@@ -34,12 +34,13 @@ output { grid-row: 2; display: flex; justify-content: center; align-items: cente
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .cards { grid-row: 3; display: flex; justify-content: center; align-items: center; gap: 7px; min-width: 0; padding: 7px 4px; color: #ffe486; background: linear-gradient(#252526,#191919); font-weight: 750; font-size: .875rem; }
 .cards i { width: 12px; height: 17px; border-radius: 2px; background: linear-gradient(140deg,#fff1a1,#efad12); box-shadow: 1px 2px 0 #805500; }
-.points { grid-row: 4; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px 4px; min-width: 0; padding: 8px 6px 6px; background: #24262b; }
+.points { grid-row: 4; display: grid; grid-template-columns: minmax(0, 1fr) clamp(44px, 12vw, 64px); align-items: center; gap: 7px; min-width: 0; padding: 8px 6px 6px; background: #24262b; }
 .team + .team .points, .team + .team .card-action { border-left: 1px solid #55575e; }
 button { min-height: 46px; border: 1px solid #747982; border-radius: 8px; padding: 8px 3px; font-weight: 750; cursor: pointer; touch-action: manipulation; color: #fff; background: linear-gradient(#515761, #353943 48%, #242730 49%, #282b32); box-shadow: inset 0 1px #ffffff57, 0 3px 0 #0c0d10, 0 5px 6px #0006; }
 button:focus-visible, input:focus-visible { outline: 2px solid white; outline-offset: 2px; }
 button:active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 1px 4px #0009; }
-.points button[data-points^="-"] { background: linear-gradient(#363941, #24262c 49%, #17191e 50%, #22252b); border-color: #555860; color: #ffe2de; }
+.points button[data-points="1"] { min-height: 60px; font-size: 1.4rem; background: linear-gradient(#237c48, #176b3b 48%, #0c4e29 49%, #135b33); border-color: #54a879; }
+.points button[data-points="-1"] { background: linear-gradient(#a03740, #922733 48%, #681925 49%, #781f2a); border-color: #d1727b; color: #fff4f4; }
 .card-action { grid-row: 5; padding: 3px 6px 12px; background: #24262b; }
 .card-action button { width: 100%; color: #231800; background: linear-gradient(#fff4ab, #ffdb57 48%, #e9ae22 49%, #f6cc41); border-color: #ffdd65; }
 .actions { margin-top: 21px; }
@@ -94,11 +95,7 @@ time { display: block; margin-top: 3px; color: #c3ccd5; font-size: .85rem; }
     <div class="cards"><i aria-hidden="true"></i><span id="cards1" role="status">0 gula kort</span></div>
     <div class="points" id="points1" role="group" aria-label="Ändra poäng för lag 1">
       <button type="button" data-points="1">+1</button>
-      <button type="button" data-points="2">+2</button>
-      <button type="button" data-points="3">+3</button>
       <button type="button" data-points="-1">−1</button>
-      <button type="button" data-points="-2">−2</button>
-      <button type="button" data-points="-3">−3</button>
     </div>
     <div class="card-action"><button type="button" id="cardButton1">+ Gult kort</button></div>
   </div>
@@ -108,11 +105,7 @@ time { display: block; margin-top: 3px; color: #c3ccd5; font-size: .85rem; }
     <div class="cards"><i aria-hidden="true"></i><span id="cards2" role="status">0 gula kort</span></div>
     <div class="points" id="points2" role="group" aria-label="Ändra poäng för lag 2">
       <button type="button" data-points="1">+1</button>
-      <button type="button" data-points="2">+2</button>
-      <button type="button" data-points="3">+3</button>
       <button type="button" data-points="-1">−1</button>
-      <button type="button" data-points="-2">−2</button>
-      <button type="button" data-points="-3">−3</button>
     </div>
     <div class="card-action"><button type="button" id="cardButton2">+ Gult kort</button></div>
   </div>
